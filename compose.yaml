@@ -1,0 +1,29 @@
+# Temperature Converter: one Node container.
+#
+#   docker compose up -d --build     ->  http://127.0.0.1:${WEB_PORT:-8019}
+#   docker compose run --rm test     ->  runs the test suite
+#
+# Settings come from .env (see .env.example).
+
+services:
+  app:
+    build:
+      context: .
+      target: app
+    image: temperature-converter
+    environment:
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8019}:3000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+
+  test:
+    build:
+      context: .
+      target: test
+    profiles: ["test"]

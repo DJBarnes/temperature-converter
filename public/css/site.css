@@ -1,3 +1,7 @@
-.yellowBackground {
+/* The temperature box keeps its yellow background in both light and dark mode. */
+.temperature-input,
+.temperature-input:focus {
     background-color: #fae396;
+    color: #212529;
 }
+.temperature-input::placeholder { color: #6c6c6c; }

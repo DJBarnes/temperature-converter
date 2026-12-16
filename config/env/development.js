@@ -1,3 +1,3 @@
 module.exports = {
-  sessionSecret: 'developmentSessionSecret'
+    sessionSecret: process.env.SESSION_SECRET || 'developmentSessionSecret',
 };

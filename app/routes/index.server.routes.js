@@ -1,5 +1,8 @@
+const index = require('../controllers/index.server.controller');
+
 module.exports = function (app) {
-    var index = require('../controllers/index.server.controller');
     app.get('/', index.render);
     app.post('/', index.calculate);
+    // For the Docker health check.
+    app.get('/healthz', (req, res) => res.type('text').send('ok'));
 };

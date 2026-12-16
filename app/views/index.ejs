@@ -2,147 +2,85 @@
 <html lang="en">
 
 <head>
-  <!-- Required meta tags -->
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-
-  <!-- Bootstrap CSS -->
-  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm"
-    crossorigin="anonymous">
-  <link rel="stylesheet" href="./css/site.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Temperature Converter</title>
+  <!-- Follow the browser's light/dark setting (Bootstrap reads data-bs-theme). -->
+  <script>
+    document.documentElement.dataset.bsTheme =
+      window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+    integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <link rel="stylesheet" href="/css/site.css">
 </head>
 
 <body>
-  <div class="container">
+  <main class="container py-4">
+    <h1 class="mb-4">Temperature Converter</h1>
 
-    <!-- Validation Error Section-->
+    <!-- Validation errors -->
     <% if (formDataErrorObject.formErrors.messages.length > 0) { %>
-      <div class="row justify-content-start">
-        <div class="col-6">
-          <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <strong>Errors!</strong> The following errors need to be fixed.
-            <ul>
-              <% formDataErrorObject.formErrors.messages.forEach(function(message) { %>
-                <li>
-                  <%=message %>
-                </li>
-                <% }) %>
+      <div class="row">
+        <div class="col-md-8 col-lg-6">
+          <div class="alert alert-danger" role="alert">
+            <strong>Please fix the following:</strong>
+            <ul class="mb-0">
+              <% formDataErrorObject.formErrors.messages.forEach(function (message) { %>
+                <li><%= message %></li>
+              <% }) %>
             </ul>
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-              <span aria-hidden="true">&times;</span>
-            </button>
           </div>
         </div>
       </div>
-      <% } %>
-        <!-- End Validation Error Section-->
+    <% } %>
 
-        <form method="POST" action="/" id="temperature-converter-form">
-
-          <h1>Temperature Converter</h1>
-
-          <!--Text Input Number To Convert-->
-          <div class="row justify-content-start">
-            <div class="col-6">
-              <div class="form-group">
-                <label for="convertTemperature">Convert:</label>
-                <input class="form-control yellowBackground <%=formDataErrorObject.formErrors.convertClass%>" type="text" name="convertTemperature"
-                  id="convertTemperature" placeholder="Temperature To Convert" value="<%=formDataErrorObject.formData.amountToConvert %>">
-              </div>
-            </div>
-          </div>
-
-          <div class="row justify-content-start">
-            <!--From Radio Button Section-->
-            <div class="col-3">
-              <h2>From</h2>
-              <div class="form-group">
-                <div class="form-check">
-                  <input class="form-check-input <%=formDataErrorObject.formErrors.fromClass%>" type="radio" name="fromRadios" id="fromCelsius"
-                    value="1" <%=formDataErrorObject.formData.fromUnit.celsius%>>
-                  <label class="form-check-label" for="fromCelsius">Celsius</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input <%=formDataErrorObject.formErrors.fromClass%>" type="radio" name="fromRadios" id="fromFarenheit"
-                    value="2" <%=formDataErrorObject.formData.fromUnit.farenheit%>>
-                  <label class="form-check-label" for="fromFarenheit">Farenheit</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input <%=formDataErrorObject.formErrors.fromClass%>" type="radio" name="fromRadios" id="fromKelvin"
-                    value="3" <%=formDataErrorObject.formData.fromUnit.kelvin%>>
-                  <label class="form-check-label" for="fromKelvin">Kelvin</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input <%=formDataErrorObject.formErrors.fromClass%>" type="radio" name="fromRadios" id="fromRankine"
-                    value="4" <%=formDataErrorObject.formData.fromUnit.rankine%>>
-                  <label class="form-check-label" for="fromRankine">Rankine</label>
-                </div>
-              </div>
-            </div>
-
-            <!--To Radio Button Section-->
-            <div class="col-3">
-              <h2>To</h2>
-              <div class="form-group">
-                <div class="form-check">
-                  <input class="form-check-input <%=formDataErrorObject.formErrors.toClass%>" type="radio" name="toRadios" id="toCelsius" value="1"
-                    <%=formDataErrorObject.formData.toUnit.celsius%>>
-                  <label class="form-check-label" for="toCelsius">Celsius</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input <%=formDataErrorObject.formErrors.toClass%>" type="radio" name="toRadios" id="toFarenheit"
-                    value="2" <%=formDataErrorObject.formData.toUnit.farenheit%>>
-                  <label class="form-check-label" for="toFarenheit">Farenheit</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input <%=formDataErrorObject.formErrors.toClass%>" type="radio" name="toRadios" id="toKelvin" value="3"
-                    <%=formDataErrorObject.formData.toUnit.kelvin%>>
-                  <label class="form-check-label" for="toKelvin">Kelvin</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input <%=formDataErrorObject.formErrors.toClass%>" type="radio" name="toRadios" id="toRankine" value="4"
-                    <%=formDataErrorObject.formData.toUnit.rankine%>>
-                  <label class="form-check-label" for="toRankine">Rankine</label>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!--Submit Button-->
-          <div class="row justify-content-start">
-            <div class="col-6">
-              <button class="btn btn-block">Convert</button>
-            </div>
-          </div>
-        </form>
-
-        <!--Answer Section-->
-        <div class="row">
-          <div class="col-6">
-            <h2 class="text-center">
-              <%=formDataErrorObject.formData.convertedAnswer%>
-            </h2>
-          </div>
+    <form method="POST" action="/" id="temperature-converter-form">
+      <!-- Temperature to convert -->
+      <div class="row">
+        <div class="col-md-8 col-lg-6 mb-3">
+          <label class="form-label" for="convertTemperature">Convert:</label>
+          <input class="form-control temperature-input <%= formDataErrorObject.formErrors.convertClass %>" type="text"
+            inputmode="decimal" name="convertTemperature" id="convertTemperature" placeholder="Temperature to convert"
+            value="<%= formDataErrorObject.formData.amountToConvert %>" autofocus>
         </div>
+      </div>
 
-        <!--Formula Section-->
-        <div class="row">
-          <div class="col-6">
-            <h3 class="text-center">
-              <%=formDataErrorObject.formData.conversionFormula%>
-            </h3>
-          </div>
+      <div class="row">
+        <!-- From and To units: the same four radio buttons in each group -->
+        <% const units = [['celsius', 'Celsius', 1], ['fahrenheit', 'Fahrenheit', 2], ['kelvin', 'Kelvin', 3], ['rankine', 'Rankine', 4]]; %>
+        <% [['from', 'From', 'fromUnit', 'fromClass'], ['to', 'To', 'toUnit', 'toClass']].forEach(function ([prefix, heading, unitKey, classKey]) { %>
+          <fieldset class="col-6 col-md-4 col-lg-3 mb-3">
+            <legend class="h4"><%= heading %></legend>
+            <% units.forEach(function ([key, label, value]) { %>
+              <div class="form-check">
+                <input class="form-check-input <%= formDataErrorObject.formErrors[classKey] %>" type="radio"
+                  name="<%= prefix %>Radios" id="<%= prefix %>-<%= key %>" value="<%= value %>"
+                  <%= formDataErrorObject.formData[unitKey][key] %>>
+                <label class="form-check-label" for="<%= prefix %>-<%= key %>"><%= label %></label>
+              </div>
+            <% }) %>
+          </fieldset>
+        <% }) %>
+      </div>
+
+      <div class="row">
+        <div class="col-md-8 col-lg-6">
+          <button class="btn btn-primary w-100" type="submit">Convert</button>
         </div>
-  </div>
+      </div>
+    </form>
 
-  <!-- jQuery first, then Popper.js, then Bootstrap JS -->
-  <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN"
-    crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q"
-    crossorigin="anonymous"></script>
-  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl"
-    crossorigin="anonymous"></script>
+    <!-- Answer and formula -->
+    <% if (formDataErrorObject.formData.convertedAnswer) { %>
+      <div class="row mt-4">
+        <div class="col-md-8 col-lg-6 text-center">
+          <h2 id="answer"><%= formDataErrorObject.formData.convertedAnswer %></h2>
+          <p class="h5 text-body-secondary" id="formula"><%= formDataErrorObject.formData.conversionFormula %></p>
+        </div>
+      </div>
+    <% } %>
+  </main>
 </body>
 
 </html>

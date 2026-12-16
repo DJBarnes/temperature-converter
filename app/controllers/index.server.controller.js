@@ -1,98 +1,89 @@
-// So constants that can be used to check the value of the
-// to and from radio groups when determining which one was selected.
+// The radio buttons send these numbers for each unit.
 const CELSIUS = 1;
-const FARENHEIT = 2;
+const FAHRENHEIT = 2;
 const KELVIN = 3;
 const RANKINE = 4;
 
-// GET method to display the temperature conversion form
+// The keys used in formData.fromUnit / formData.toUnit, and the symbol shown in answers.
+// Kelvin is an absolute scale, so it is written "K", not "°K".
+const UNITS = {
+    [CELSIUS]: { key: 'celsius', symbol: '°C' },
+    [FAHRENHEIT]: { key: 'fahrenheit', symbol: '°F' },
+    [KELVIN]: { key: 'kelvin', symbol: 'K' },
+    [RANKINE]: { key: 'rankine', symbol: '°R' },
+};
+
+// Every conversion: how to calculate it, and the formula shown under the answer.
+// The keys are "from-to", using the numbers above.
+const CONVERSIONS = {
+    [`${CELSIUS}-${FAHRENHEIT}`]: { convert: (c) => c * (9 / 5) + 32, formula: '[°F] = [°C] × 9/5 + 32' },
+    [`${CELSIUS}-${KELVIN}`]: { convert: (c) => c + 273.15, formula: '[K] = [°C] + 273.15' },
+    [`${CELSIUS}-${RANKINE}`]: { convert: (c) => (c + 273.15) * (9 / 5), formula: '[°R] = ([°C] + 273.15) × 9/5' },
+
+    [`${FAHRENHEIT}-${CELSIUS}`]: { convert: (f) => (f - 32) * (5 / 9), formula: '[°C] = ([°F] − 32) × 5/9' },
+    [`${FAHRENHEIT}-${KELVIN}`]: { convert: (f) => (f + 459.67) * (5 / 9), formula: '[K] = ([°F] + 459.67) × 5/9' },
+    [`${FAHRENHEIT}-${RANKINE}`]: { convert: (f) => f + 459.67, formula: '[°R] = [°F] + 459.67' },
+
+    [`${KELVIN}-${CELSIUS}`]: { convert: (k) => k - 273.15, formula: '[°C] = [K] − 273.15' },
+    [`${KELVIN}-${FAHRENHEIT}`]: { convert: (k) => k * (9 / 5) - 459.67, formula: '[°F] = [K] × 9/5 − 459.67' },
+    [`${KELVIN}-${RANKINE}`]: { convert: (k) => k * (9 / 5), formula: '[°R] = [K] × 9/5' },
+
+    [`${RANKINE}-${CELSIUS}`]: { convert: (r) => (r - 491.67) * (5 / 9), formula: '[°C] = ([°R] − 491.67) × 5/9' },
+    [`${RANKINE}-${FAHRENHEIT}`]: { convert: (r) => r - 459.67, formula: '[°F] = [°R] − 459.67' },
+    [`${RANKINE}-${KELVIN}`]: { convert: (r) => r * (5 / 9), formula: '[K] = [°R] × 5/9' },
+};
+
+// GET: show the form. After a POST, the session holds the submitted values and the answer
+// (or the errors) for one display, so refreshing the page shows an empty form again.
 exports.render = function (req, res) {
+    const formDataErrorObject = req.session?.formDataErrorObject || getFormDataErrorObject();
 
-    // Declare the formDataErrorObject that will contain all of the
-    // information needed for rendering the form both with and without
-    // data from a submission of this form.
-    var formDataErrorObject;
-
-    // If there is a formDataErrorObject in the session
-    if (req.session.formDataErrorObject) {
-        // Set the formDataErrorObject to the one from the session
-        formDataErrorObject = req.session.formDataErrorObject;
-    } else {
-        // Else, set the formDataErrorObject to a default version
-        // that is obtained by calling the getFormDataErrorObject method
-        formDataErrorObject = getFormDataErrorObject();
+    if (req.session) {
+        req.session.formDataErrorObject = null;
     }
 
-    // Regardless of whether or not we pulled out a formDataErrorObject
-    // from the the session, we will set the session's formDataErrorObject
-    // to null to ensure that a page refresh will populate the form with
-    // empty data instead of what may still be hangin around in the session.
-    req.session.formDataErrorObject = null;
-
-    // Render out the index view and send over the formDataErrorObject
-    // to the view so that it can be used to display the submitted fields
-    // and calculated answers in the view.
-    // If the formDataErrorObject was not pulled from the session with
-    // stored form data, it will have no effect on the form when rendering it.
-    res.render('index', {
-        formDataErrorObject: formDataErrorObject,
-    });
-
+    res.render('index', { formDataErrorObject });
 };
 
-// POST method to accept the submitted form data,
-// calculate the answer and formula,
-// store the answer in a formDataErrorObject,
-// place the formDataErrorObject in the session,
-// and finally redirect back to the index GET method.
+// POST: validate the form, convert the temperature, keep the result in the session,
+// then redirect back to the GET (Post/Redirect/Get, so a refresh doesn't resubmit the form).
 exports.calculate = function (req, res) {
+    const formDataErrorObject = getFormDataErrorObject();
+    const body = req.body || {};
 
-    // Get the default formDataErrorObject from the getFormDataErrorObject method
-    var formDataErrorObject = getFormDataErrorObject();
+    validateRequest(body, formDataErrorObject);
 
-    // Run the request through the validation function. Pass the formDataErrorObject
-    // to the method so that any validation errors can be entered into that object.
-    validateRequest(req, formDataErrorObject);
-
-    // If the number of messages in the formErrors object of the
-    // formDataErrorObject is less than or equal to zero, we can
-    // convert the entered temperature.
-    if (formDataErrorObject.formErrors.messages.length <= 0) {
-
-        // Do the conversion and set the answer and formula on the
-        // formData object that is passed into this method.
-        convertTemperature(req.body, formDataErrorObject.formData);
+    if (formDataErrorObject.formErrors.messages.length === 0) {
+        const result = convert(Number(body.convertTemperature), Number(body.fromRadios), Number(body.toRadios));
+        formDataErrorObject.formData.convertedAnswer = result.answer;
+        formDataErrorObject.formData.conversionFormula = result.formula;
     }
 
-    // Add all of the form data to the session under the session
-    // property of formDataErrorObject.
     req.session.formDataErrorObject = formDataErrorObject;
-
-    // Redirect back to the root route, will will call the GET
-    // method listed above. In that method, it will check for the
-    // formDataErrorObject we just put into the session.
     res.redirect('/');
-
 };
 
-// Returns the default getFormDataErrorObject that will be used when
-// rendering out the view.
-var getFormDataErrorObject = function () {
+// Convert a temperature from one unit to another. Returns the number, the text of the answer
+// and the formula used. Exported so the tests can check every conversion.
+const convert = function (value, from, to) {
+    const conversion = CONVERSIONS[`${from}-${to}`];
+    const result = conversion.convert(value);
+    return {
+        result,
+        answer: `${value.toFixed(2)}${UNITS[from].symbol} = ${result.toFixed(2)}${UNITS[to].symbol}`,
+        formula: conversion.formula,
+    };
+};
+exports.convert = convert;
+exports.UNITS = { CELSIUS, FAHRENHEIT, KELVIN, RANKINE };
+
+// The empty form: no values, no unit checked, no errors.
+const getFormDataErrorObject = function () {
     return {
         formData: {
             amountToConvert: '',
-            fromUnit: {
-                celsius: '',
-                farenheit: '',
-                kelvin: '',
-                rankine: '',
-            },
-            toUnit: {
-                celsius: '',
-                farenheit: '',
-                kelvin: '',
-                rankine: '',
-            },
+            fromUnit: { celsius: '', fahrenheit: '', kelvin: '', rankine: '' },
+            toUnit: { celsius: '', fahrenheit: '', kelvin: '', rankine: '' },
             convertedAnswer: '',
             conversionFormula: '',
         },
@@ -100,283 +91,50 @@ var getFormDataErrorObject = function () {
             convertClass: '',
             fromClass: '',
             toClass: '',
-            messages: []
-        }
+            messages: [],
+        },
     };
 };
 
-// Method to validate the request and ensure that all fields were filled out.
-// If any of the validatin fails, the errors will be put into the formErrors
-// object of the formDataErrorObject.
-var validateRequest = function (req, formDataErrorObject) {
+// Check every field. Valid values are copied into formData so the form shows them again;
+// problems become messages, and the field gets Bootstrap's is-invalid class.
+const validateRequest = function (body, formDataErrorObject) {
+    const { formData, formErrors } = formDataErrorObject;
+    const amount = (body.convertTemperature ?? '').toString().trim();
 
-    // If the the convertTemperature field is not empty, set the
-    // amountToConvert on the formData object of the formDataErrorObject.
-    if (req.body.convertTemperature && req.body.convertTemperature !== '') {
-        formDataErrorObject.formData.amountToConvert = req.body.convertTemperature;
+    if (amount === '') {
+        formErrors.messages.push('You must enter an amount to convert.');
+        formErrors.convertClass = 'is-invalid';
+    } else if (!Number.isFinite(Number(amount))) {
+        formData.amountToConvert = amount;
+        formErrors.messages.push('The amount to convert must be a number.');
+        formErrors.convertClass = 'is-invalid';
     } else {
-        // Else, add an error message to the messages property and set the convertClass to is-invalid
-        formDataErrorObject.formErrors.messages.push("You must enter an amount to convert.");
-        formDataErrorObject.formErrors.convertClass = 'is-invalid';
+        formData.amountToConvert = amount;
     }
-    // If the fromRadios field is not empty, set the fromUnit on the formData object
-    if (req.body.fromRadios) {
-        determineWhichRadioWasSelected(req.body.fromRadios, formDataErrorObject.formData.fromUnit);
+
+    // Only accept the four real choices (not anything else a crafted request might send).
+    const unitFor = (value) => (Object.hasOwn(UNITS, value) ? UNITS[value] : null);
+    const from = unitFor(body.fromRadios);
+    const to = unitFor(body.toRadios);
+
+    if (from) {
+        formData.fromUnit[from.key] = 'checked';
     } else {
-        // Else, add an error message to the messages property and set the fromClass to is-invalid
-        formDataErrorObject.formErrors.messages.push("You must enter a 'From' unit.");
-        formDataErrorObject.formErrors.fromClass = 'is-invalid';
+        formErrors.messages.push("You must choose a 'From' unit.");
+        formErrors.fromClass = 'is-invalid';
     }
-    // If the toRadios field is not empty, set the toUnit on the formData object.
-    if (req.body.toRadios) {
-        determineWhichRadioWasSelected(req.body.toRadios, formDataErrorObject.formData.toUnit);
+
+    if (to) {
+        formData.toUnit[to.key] = 'checked';
     } else {
-        // Else, add an error message to the message property and set the toClass to is-invalid
-        formDataErrorObject.formErrors.messages.push("You must enter a 'To' unit.");
-        formDataErrorObject.formErrors.toClass = 'is-invalid';
+        formErrors.messages.push("You must choose a 'To' unit.");
+        formErrors.toClass = 'is-invalid';
     }
-    // If the fromRadios and toRadios are the same, set an error message, and
-    // set both toClass and fromClass to is-invalid
-    if (req.body.fromRadios === req.body.toRadios) {
-        formDataErrorObject.formErrors.messages.push("You must select different units to perform a conversion.");
-        formDataErrorObject.formErrors.fromClass = 'is-invalid';
-        formDataErrorObject.formErrors.toClass = 'is-invalid';
+
+    if (from && to && from === to) {
+        formErrors.messages.push('You must choose two different units to convert between.');
+        formErrors.fromClass = 'is-invalid';
+        formErrors.toClass = 'is-invalid';
     }
-};
-
-// Method to determine which radio was selected. This method will be used
-// by the validation above to set the selected unit to 'checked'. It sets
-// it to 'checked' so that it can be rendered out in the view as is. This
-// will allow the correct radio to remain checked when rendering the view.
-var determineWhichRadioWasSelected = function (selectedRadioIndex, unit) {
-
-    //Switch on the selectedRadioIndex
-    switch (Number(selectedRadioIndex)) {
-        //Case CELSIUS denoted by the constant
-        case CELSIUS:
-            //Set the unit.celsius to 'checked'
-            unit.celsius = 'checked';
-            break;
-
-        case FARENHEIT:
-            unit.farenheit = 'checked';
-            break;
-
-        case KELVIN:
-            unit.kelvin = 'checked';
-            break;
-
-        case RANKINE:
-            unit.rankine = 'checked';
-            break;
-        default:
-            console.log('****ERROR! Somehow did not match radio values****');
-            break;
-    }
-};
-
-/*
- |----------------------------------------------------------------------
- | Methods to do the actual conversion from one temp to the other below
- |----------------------------------------------------------------------
- */
-
-// Method to convert the temperature and assign the result
-// and formula to the formData object that can be rendered out
-// in the view.
-var convertTemperature = function (body, formData) {
-    // Switch on the fromRadio
-    switch (Number(body.fromRadios)) {
-        // Case CELSIUS
-        case CELSIUS:
-            // Call the convertCelsiusTo method to do the rest of the conversion.
-            convertCelsiusTo(body, formData);
-            break;
-
-        case FARENHEIT:
-            convertFarenheitTo(body, formData);
-            break;
-
-        case KELVIN:
-            convertKelvinTo(body, formData);
-            break;
-
-        case RANKINE:
-            convertRankineTo(body, formData);
-            break;
-    }
-};
-
-// Method to read the toRadio and determine what we are converting
-// Celsius to.
-var convertCelsiusTo = function (body, formData) {
-    // Switch on the toRadio
-    switch (Number(body.toRadios)) {
-        // Case FARENHEIT
-        case FARENHEIT:
-            // Call the convertCelsiusToFarenheit method.
-            convertCelsiusToFarenheit(body, formData);
-            break;
-
-        case KELVIN:
-            convertCelsiusToKelvin(body, formData);
-            break;
-
-        case RANKINE:
-            convertCelsiusToRankine(body, formData);
-            break;
-    }
-};
-
-var convertFarenheitTo = function (body, formData) {
-    switch (Number(body.toRadios)) {
-
-        case CELSIUS:
-            convertFarenheitToCelsius(body, formData);
-            break;
-
-        case KELVIN:
-            convertFarenheitToKelvin(body, formData);
-            break;
-
-        case RANKINE:
-            convertFarenheitToRankine(body, formData);
-            break;
-    }
-};
-
-var convertKelvinTo = function (body, formData) {
-    switch (Number(body.toRadios)) {
-
-        case CELSIUS:
-            convertKelvinToCelsius(body, formData);
-            break;
-
-        case FARENHEIT:
-            convertKelvinToFarenheit(body, formData);
-            break;
-
-        case RANKINE:
-            convertKelvinToRankine(body, formData);
-            break;
-    }
-};
-
-var convertRankineTo = function (body, formData) {
-    switch (Number(body.toRadios)) {
-
-        case CELSIUS:
-            convertRankineToCelsius(body, formData);
-            break;
-
-        case FARENHEIT:
-            convertRankineToFarenheit(body, formData);
-            break;
-
-        case KELVIN:
-            convertRankineToKelvin(body, formData);
-            break;
-    }
-};
-
-var convertCelsiusToFarenheit = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = (tempToConvert * (9.0 / 5.0)) + 32.0;
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°C = " + Number(result).toFixed(2) + "°F";
-    formData.conversionFormula = "[°F] = ([°C] x (9/5)) + 32";
-};
-
-var convertCelsiusToKelvin = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = tempToConvert + 273.15;
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°C = " + Number(result).toFixed(2) + "°K";
-    formData.conversionFormula = "[°K] = [°C] + 273.15";
-};
-
-var convertCelsiusToRankine = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = (tempToConvert + 273.15) * (9.0 / 5.0);
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°C = " + Number(result).toFixed(2) + "°R";
-    formData.conversionFormula = "[°R] = ([°C] + 273.15) x (9/5)";
-};
-
-
-
-var convertFarenheitToCelsius = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = (tempToConvert - 32.0) / (9.0 / 5.0);
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°F = " + Number(result).toFixed(2) + "°C";
-    formData.conversionFormula = "[°C] = ([°F] - 32) / (9/5)";
-};
-
-var convertFarenheitToKelvin = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = (tempToConvert + 459.67) / (9.0 / 5.0);
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°F = " + Number(result).toFixed(2) + "°K";
-    formData.conversionFormula = "[°K] = ([°F] + 459.67) / (9/5)";
-};
-
-var convertFarenheitToRankine = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = tempToConvert + 459.67;
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°F = " + Number(result).toFixed(2) + "°R";
-    formData.conversionFormula = "[°R] = [°F] + 459.67";
-};
-
-
-
-var convertKelvinToCelsius = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = tempToConvert - 273.15;
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°K = " + Number(result).toFixed(2) + "°C";
-    formData.conversionFormula = "[°C] = [°K] - 273.15";
-};
-
-var convertKelvinToFarenheit = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = (tempToConvert * (9.0 / 5.0)) - 459.67;
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°K = " + Number(result).toFixed(2) + "°F";
-    formData.conversionFormula = "[°F] = ([°K] x (9/5) - 459.67";
-};
-
-var convertKelvinToRankine = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = tempToConvert * (9.0 / 5.0);
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°K = " + Number(result).toFixed(2) + "°R";
-    formData.conversionFormula = "[°R] = [°K] x (9/5)";
-};
-
-
-
-var convertRankineToCelsius = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = tempToConvert - 491.67 * (5.0 / 9.0);
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°R = " + Number(result).toFixed(2) + "°C";
-    formData.conversionFormula = "[°C] = ([°R] - (32 + 459.67)) × (5/9)";
-};
-
-var convertRankineToFarenheit = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = tempToConvert - 459.67;
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°R = " + Number(result).toFixed(2) + "°F";
-    formData.conversionFormula = "[°F] = [°R] - 459.67";
-};
-
-var convertRankineToKelvin = function (body, formData) {
-    var tempToConvert = body.convertTemperature;
-    var result = tempToConvert * (5.0 / 9.0);
-    formData.convertedAnswer = Number(tempToConvert).toFixed(2) +
-        "°R = " + Number(result).toFixed(2) + "°K";
-    formData.conversionFormula = "[°K] = [°R] x (5/9)";
 };

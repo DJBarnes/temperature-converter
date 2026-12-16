@@ -1,6 +1,12 @@
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
-var express = require('./config/express');
-var app = express();
-app.listen(3000);
+
+const createApp = require('./config/express');
+
+const port = Number(process.env.PORT) || 3000;
+const app = createApp();
+
+app.listen(port, () => {
+    console.log(`Server running at http://localhost:${port}/`);
+});
+
 module.exports = app;
-console.log('Server running at http://localhost:3000/');
